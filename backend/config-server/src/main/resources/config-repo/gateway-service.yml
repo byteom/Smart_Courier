@@ -1,0 +1,64 @@
+server:
+  port: 8080
+
+spring:
+  cloud:
+    gateway:
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns:
+              - 'http://localhost:*'
+              - 'http://127.0.0.1:*'
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: '*'
+            allowCredentials: true
+      routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/gateway/auth/**
+          filters:
+            - RewritePath=/gateway/auth(/?.*), /api/auth$1
+        - id: delivery-service-services
+          uri: lb://delivery-service
+          predicates:
+            - Path=/gateway/services
+          filters:
+            - SetPath=/api/deliveries/services
+        - id: delivery-service
+          uri: lb://delivery-service
+          predicates:
+            - Path=/gateway/deliveries/**
+          filters:
+            - RewritePath=/gateway/deliveries(/?.*), /api/deliveries$1
+        - id: tracking-service
+          uri: lb://tracking-service
+          predicates:
+            - Path=/gateway/tracking/**
+          filters:
+            - RewritePath=/gateway/tracking(/?.*), /api/tracking$1
+        - id: admin-service
+          uri: lb://admin-service
+          predicates:
+            - Path=/gateway/admin/**
+          filters:
+            - RewritePath=/gateway/admin(/?.*), /api/admin$1
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
